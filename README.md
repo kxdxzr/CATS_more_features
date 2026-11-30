@@ -83,7 +83,7 @@ even if automatic refuelling is disabled, and does not start a route, shut down 
 Use **Stop CATS** to cancel. A completed input sequence does not prove fuel was transferred: check the game and
 fuel level manually. This button is not included in the older `v3.2.2-beta.1` release.
 
-### Experimental warehouse extraction guard (source only)
+### Experimental warehouse extraction guard
 
 After a warehouse transfer, CATS checks new `CargoTransfer` journal events for cargo moved to the ship.
 If these events are missing, it also compares valid, freshly updated ship `Cargo.json` inventory snapshots
@@ -95,8 +95,8 @@ first incorrect transfer, and the depot-only sequence is not verified with mixed
 
 In Options, `If warehouse transfer cannot be identified` selects whether to stop further warehouse extraction
 for this run (default) or ignore the missing evidence and continue. Ignoring uncertainty can cause repeated
-incorrect transfers. Restarting the task resets the guard. This feature requires a new build and has only been
-tested with synthetic journal events, not in game. Do not manually transfer cargo during the automatic sequence:
+incorrect transfers. Restarting the task resets the guard. The guard has also been tested in game; this does
+not establish that every carrier mode or cargo configuration is covered. Do not manually transfer cargo during the automatic sequence:
 events cannot be reliably attributed to a particular source or UI action.
 
 ### Experimental display controls (source only)
