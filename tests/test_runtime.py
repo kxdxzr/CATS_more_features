@@ -151,6 +151,17 @@ class JournalTests(unittest.TestCase):
 
 
 class ControlTests(unittest.TestCase):
+    def test_eta_uses_actual_departure_and_no_final_cooldown(self):
+        source = ast.parse((ROOT / 'TraversalSystem/main.py').read_text(encoding='utf-8'))
+        node = next(n for n in source.body if isinstance(n, ast.FunctionDef) and n.name == 'estimate_arrival')
+        scope = {'datetime': dt}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), '<eta>', 'exec'), scope)
+        departure = dt.datetime(2026, 11, 30, 7, 55, 10, tzinfo=dt.timezone.utc)
+        self.assertEqual(scope['estimate_arrival'](departure, 1), departure + dt.timedelta(seconds=60))
+        self.assertEqual(scope['estimate_arrival'](departure, 2), departure + dt.timedelta(seconds=1380))
+        with self.assertRaises(ValueError):
+            scope['estimate_arrival'](departure, 0)
+
     def test_existing_jump_refuels_once_only_after_confirmed_arrival(self):
         source = ast.parse((ROOT / 'TraversalSystem/main.py').read_text(encoding='utf-8'))
         node = next(n for n in source.body if isinstance(n, ast.FunctionDef) and n.name == 'wait_for_carrier_ready')
@@ -336,6 +347,35 @@ class ControlTests(unittest.TestCase):
 
 
 class CompletionTests(unittest.TestCase):
+    def test_eta_skips_already_arrived_station_in_real_main(self):
+        source = ast.parse((ROOT / 'TraversalSystem/main.py').read_text(encoding='utf-8'))
+        code = compile(ast.Module(body=[n for n in source.body if isinstance(n, ast.FunctionDef)],
+                                  type_ignores=[]), '<main-function-test>', 'exec')
+        with tempfile.TemporaryDirectory() as temp:
+            route = Path(temp) / 'route.txt'
+            route.write_text('Current\nTarget\n', encoding='utf-8')
+            watcher = Mock(last_system='Current')
+            watcher.get_jumped.return_value = True
+            threads = Mock()
+            output = Mock()
+            departure = dt.datetime(2026, 11, 30, 7, 55, 10, tzinfo=UTC)
+            scope = dict(datetime=dt, time=SimpleNamespace(sleep=Mock()),
+                         os=SimpleNamespace(path=os.path), threading=threads,
+                         tzlocal=SimpleNamespace(get_localzone=lambda: UTC), journal_watcher=watcher,
+                         discord_messenger=Mock(), power_saving=True, completion_action='keep-open',
+                         route_file=str(route), disable_refuel=True, auto_plot_jumps=True,
+                         dim_during_jump=False, display_brightness=None, pause_leigod_on_complete=False,
+                         webhook_url='', journal_directory=temp, control=RuntimeControl(), print=output)
+            exec(code, scope)
+            scope.update(load_settings=Mock(), wait_for_scheduled_start=Mock(), wait_for_carrier_ready=Mock(),
+                         latest_journal=Mock(return_value='fake'), jump_to_system=Mock(return_value=(6, departure)))
+            with patch.dict(sys.modules, completion=SimpleNamespace(execute_completion=Mock(return_value=True))):
+                self.assertTrue(scope['main_loop']())
+            scope['jump_to_system'].assert_called_once_with('Target')
+            eta_lines = [c.args[0] for c in output.call_args_list if c.args and str(c.args[0]).startswith('ETA:')]
+            self.assertEqual(len(eta_lines), 2)
+            self.assertIn('07:56AM', eta_lines[-1])
+
     def test_leigod_dry_run_never_spawns_process(self):
         import leigod_pause
         with patch.object(leigod_pause.subprocess, 'Popen') as spawn:
