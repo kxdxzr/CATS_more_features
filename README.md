@@ -2,7 +2,7 @@
 
 > [!WARNING]
 > **This fork is under active testing and may contain many bugs.**
-> Scheduled start has been tested in game, but stopping, cooldown recovery, refuelling and completion actions
+> Scheduled start and several other features have been tested in game, but different modes and completion actions
 > still need broader real-game testing. Passing automated tests does not guarantee reliable unattended operation.
 
 This is [kxdxzr's experimental fork](https://github.com/kxdxzr/CATS_more_features) of
@@ -47,8 +47,8 @@ for the carrier administration and traversal functionality.
 Stopping manually or encountering an error does not count as successful route completion and does not trigger a completion action.
 
 Changing this fork's backend to a onefile executable introduced a Stop regression: the Python child process
-could survive after the launcher was stopped. This release includes a fix for that regression, which still needs
-broader in-game testing; it is not presented as an upstream CATS defect or a new feature.
+could survive after the launcher was stopped. This release includes a fix for that regression. Stop and cooldown
+recovery have appeared to work in user testing; this is not presented as an upstream defect or a new feature.
 
 ### Configuration compatibility and testing status
 
@@ -91,7 +91,8 @@ from before and after extraction. Increased non-tritium inventory blocks subsequ
 tritium alone is treated as supporting evidence, not proof of the transfer's source.
 If it observes non-tritium cargo, it skips subsequent warehouse extractions for the current run and continues
 attempting the fuel-depot sequence. This check happens **after** the transfer: it cannot prevent or undo the
-first incorrect transfer, and the depot-only sequence is not verified with mixed ship cargo.
+first incorrect transfer. In a user test with mixed ship cargo, the guard stopped subsequent warehouse
+extraction and continued the depot refuelling sequence.
 
 In Options, `If warehouse transfer cannot be identified` selects whether to stop further warehouse extraction
 for this run (default) or ignore the missing evidence and continue. Ignoring uncertainty can cause repeated
@@ -99,7 +100,7 @@ incorrect transfers. Restarting the task resets the guard. The guard has also be
 not establish that every carrier mode or cargo configuration is covered. Do not manually transfer cargo during the automatic sequence:
 events cannot be reliably attributed to a particular source or UI action.
 
-### Experimental display controls (source only)
+### Experimental display controls
 
 Options includes independent checkboxes to dim supported displays to their reported hardware minimum throughout
 the route, including scheduled-start waits, and to request display power-off after successfully closing the game and CATS. Both default off.
@@ -110,8 +111,9 @@ completion actions. It does not request computer sleep; Windows or input may wak
 Internal displays use Windows WMI brightness methods; external displays require working DDC/CI. Some displays,
 drivers and docks do not support these controls. Unsupported displays are reported and remain unchanged. Hardware
 brightness restoration is best effort; forced process termination, power loss, changed monitor topology, driver
-errors or unresponsive displays can leave brightness changed and require manual restoration. These features have
-not yet been verified on real hardware and require a new build.
+errors or unresponsive displays can leave brightness changed and require manual restoration. Dimming and
+restoration have been tested on real hardware, but not all connected displays support brightness control.
+Display power-off is a separate option.
 
 ### Experimental LeiGod pause and completion test
 
@@ -128,7 +130,8 @@ completion action still proceeds, including shutdown if selected.
 
 `Test completion...` requires the LeiGod option and administrator mode. After explicit confirmation it
 really attempts to pause LeiGod; game closure, CATS exit, display power-off and shutdown remain simulated.
-It does not independently verify server billing. The real pause integration is not yet verified end-to-end.
+It does not independently verify server billing. The user has confirmed that LeiGod pause works in their setup;
+the visible pause state is not an independent server-side billing confirmation.
 
 ---
 
